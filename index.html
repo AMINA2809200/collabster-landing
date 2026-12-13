@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Collabster — найди своих</title>
+<meta name="description" content="Collabster — платформа, где начинающие креаторы находят команду под проект и проекты под свою роль.">
+<meta name="theme-color" content="#0A0A0B">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="frames/f000.jpg">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --blue: #1F3AF0;
+    --blue-deep: #1A2FC4;
+    --ink: #0A0A0B;
+    --paper: #F0EFEA;
+    --paper-2: #FAF9F5;
+    --butter: #F0EBBE;
+    --gray: #6B6B70;
+    --line: rgba(10,10,11,.14);
+    --ease-out: cubic-bezier(.22,1,.36,1);
+    --display: 'Archivo', 'Arial Narrow', Arial, sans-serif;
+    --body: 'Inter', Arial, sans-serif;
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--body);
+    background: var(--ink);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  a { color: inherit; }
+  .display {
+    font-family: var(--display);
+    font-stretch: 62%;
+    font-weight: 900;
+    line-height: .88;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    margin: 0;
+  }
+  .kicker {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- Header ---------- */
+  .top {
+    position: fixed; inset: 0 0 auto 0; z-index: 30;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: max(18px, env(safe-area-inset-top)) clamp(18px, 4vw, 48px) 18px;
+    color: #fff;
+    pointer-events: none;
+  }
+  .top > * { pointer-events: auto; }
+  .logo {
+    font-family: var(--display); font-stretch: 75%; font-weight: 900;
+    font-size: 26px; letter-spacing: -.02em; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .logo .star { color: var(--blue); font-weight: 400; transform: translateY(-2px); }
+  .top { transition: background-color .3s, border-color .3s, padding .3s; border-bottom: 3px solid transparent; }
+  .top.solid { background: var(--ink); border-bottom-color: var(--blue); padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: 12px; }
+  .btn-ghost {
+    font-family: var(--display); font-weight: 800; font-size: 12px;
+    letter-spacing: .1em; text-transform: uppercase; text-decoration: none;
+    padding: 10px 16px; border: 1.5px solid rgba(255,255,255,.7); border-radius: 2px;
+    transition: background-color .2s, color .2s, border-color .2s;
+  }
+  @media (hover: hover) {
+    .btn-ghost:hover { background: var(--blue); border-color: var(--blue); color: #fff; }
+  }
+
+  /* ---------- Scroll story ---------- */
+  html { overscroll-behavior-y: none; }
+  html.locked, html.locked body { overflow: hidden; }
+  .story { position: relative; background: var(--ink); }
+  .stage {
+    position: relative; height: 100vh; height: 100svh; overflow: hidden;
+  }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .scrim {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(90deg, rgba(10,10,11,.72) 0%, rgba(10,10,11,.35) 38%, rgba(10,10,11,0) 62%),
+      linear-gradient(0deg, rgba(10,10,11,.35) 0%, rgba(10,10,11,0) 30%);
+  }
+  .chapter {
+    position: absolute; left: clamp(20px, 6vw, 88px); top: 50%;
+    width: min(560px, calc(100% - 40px));
+    transform: translateY(-50%);
+    color: #fff;
+    pointer-events: none;
+  }
+  /* leaving: quick fade; arriving: slower rise with a small stagger */
+  .chapter > * {
+    opacity: 0; transform: translate3d(0, 18px, 0);
+    transition: opacity .25s ease-out, transform .25s ease-out;
+  }
+  .chapter.show > * {
+    opacity: 1; transform: none;
+    transition: opacity .6s var(--ease-out), transform .8s var(--ease-out);
+  }
+  .chapter.show > :nth-child(2) { transition-delay: .08s; }
+  .chapter.show > :nth-child(3) { transition-delay: .16s; }
+  .chapter.show { pointer-events: auto; }
+  .chapter .kicker { color: #9FB0FF; margin-bottom: 18px; display: block; }
+  .chapter h2 { font-size: clamp(52px, 7.2vw, 116px); }
+  .chapter h2 em { font-style: normal; color: #8EA0FF; }
+  @media (min-width: 701px) { .chapter:not(.ch-hero):not(.ch-final) { width: min(600px, calc(100% - 180px)); } }
+  .chapter p {
+    font-size: clamp(16px, 1.35vw, 19px); line-height: 1.5; color: rgba(255,255,255,.86);
+    margin: 22px 0 0; max-width: 440px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+  .chip {
+    font-size: 13px; font-weight: 600; padding: 8px 12px;
+    border: 1.5px solid rgba(255,255,255,.55); border-radius: 2px; color: #fff;
+    background: rgba(10,10,11,.25); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+  .chip b { color: #9FB0FF; font-weight: 700; }
+
+  .hero-title { font-size: clamp(76px, 15vw, 240px); color: #fff; }
+  .hero-title .star { color: var(--blue); font-stretch: 100%; font-weight: 400; }
+  .ch-hero { top: auto; bottom: clamp(70px, 12vh, 140px); transform: none; width: auto; }
+
+  .ch-final {
+    left: auto; right: clamp(20px, 5vw, 72px); top: auto; bottom: clamp(32px, 7vh, 72px);
+    transform: none; width: min(380px, calc(100% - 40px)); text-align: left;
+  }
+  .ch-final p { margin-top: 0; font-size: 16px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: space-between; gap: 18px;
+    background: var(--blue); color: #fff; text-decoration: none;
+    font-family: var(--display); font-weight: 800; font-size: 14px; letter-spacing: .08em; text-transform: uppercase;
+    padding: 16px 20px; border-radius: 2px; border: 1.5px solid var(--blue);
+    transition: background-color .2s, border-color .2s, transform .16s var(--ease-out);
+  }
+  .btn svg { transition: transform .2s var(--ease-out); }
+  .btn:active { transform: scale(.97); }
+  @media (hover: hover) {
+    .btn:hover { background: var(--blue-deep); border-color: var(--blue-deep); }
+    .btn:hover svg { transform: translateX(4px); }
+  }
+  .ch-final .btn { margin-top: 18px; width: 100%; }
+
+  .hint {
+    position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+    color: rgba(255,255,255,.8); font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+    font-family: var(--display); font-weight: 700;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    transition: opacity .3s;
+  }
+  .hint i { width: 1.5px; height: 34px; background: rgba(255,255,255,.3); position: relative; overflow: hidden; display: block; }
+  .hint i::after {
+    content: ""; position: absolute; left: 0; top: -40%; width: 100%; height: 40%; background: #fff;
+    animation: drip 1.8s var(--ease-out) infinite;
+  }
+  @keyframes drip { to { top: 100%; } }
+
+  .rail {
+    position: absolute; right: clamp(16px, 3vw, 40px); top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 2px; align-items: flex-end;
+  }
+  .rail button {
+    display: flex; align-items: center; gap: 10px;
+    background: none; border: 0; padding: 7px 0 7px 12px; cursor: pointer;
+    font-family: var(--display); font-weight: 800; font-size: 11px; letter-spacing: .12em;
+    color: rgba(255,255,255,.4); transition: color .3s;
+  }
+  .rail button::after {
+    content: ""; width: 18px; height: 2px; background: currentColor; transition: width .35s var(--ease-out);
+  }
+  .rail button.on { color: #fff; }
+  .rail button.on::after { width: 36px; background: var(--blue); }
+  @media (hover: hover) { .rail button:hover { color: #fff; } }
+  .rail button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--blue); transform-origin: 0 50%; transform: scaleX(0); }
+
+  .loader {
+    position: absolute; right: clamp(16px, 3vw, 40px); bottom: 18px;
+    font-size: 11px; color: rgba(255,255,255,.55); letter-spacing: .08em; font-variant-numeric: tabular-nums;
+    transition: opacity .4s;
+  }
+
+  /* ---------- Content sections ---------- */
+  .sec { position: relative; padding: clamp(80px, 12vw, 160px) clamp(20px, 6vw, 88px); }
+  .light { background: var(--paper); color: var(--ink); }
+  .sec-head { display: grid; grid-template-columns: 1fr; gap: 20px; max-width: 1200px; margin: 0 auto 56px; }
+  .sec-head .kicker { color: var(--blue); }
+  .sec-head h2 { font-size: clamp(56px, 9vw, 132px); }
+  .sec-head p { max-width: 520px; font-size: 18px; line-height: 1.55; color: #3A3A3F; margin: 0; }
+
+  .steps {
+    max-width: 1200px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+  }
+  .step {
+    background: var(--paper-2); border: 1.5px solid var(--ink); border-radius: 2px;
+    padding: 22px 22px 26px; min-height: 280px; display: flex; flex-direction: column;
+  }
+  .step .num { font-family: var(--display); font-stretch: 62%; font-weight: 900; font-size: 64px; line-height: .9; color: var(--blue); }
+  .step h3 { font-family: var(--display); font-weight: 800; font-size: 20px; text-transform: uppercase; letter-spacing: -.005em; margin: auto 0 10px; }
+  .step p { margin: 0; font-size: 15px; line-height: 1.5; color: #3A3A3F; }
+  .step.hl { background: var(--butter); }
+
+  .roles { max-width: 1200px; margin: 72px auto 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .roles .kicker { color: var(--gray); margin-right: 8px; }
+  .role { padding: 10px 14px; border: 1.5px solid var(--ink); border-radius: 2px; font-weight: 600; font-size: 14px; background: var(--paper-2); }
+
+  .facts { background: var(--blue); color: #fff; }
+  .facts .sec-head .kicker { color: var(--butter); }
+  .facts .sec-head p { color: rgba(255,255,255,.85); }
+  .fact-grid {
+    max-width: 1200px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border-top: 1.5px solid rgba(255,255,255,.5);
+  }
+  .fact { padding: 28px 22px 8px 0; border-right: 1.5px solid rgba(255,255,255,.25); }
+  .fact + .fact { padding-left: 22px; }
+  .fact:last-child { border-right: 0; }
+  .fact .big { font-family: var(--display); font-stretch: 62%; font-weight: 900; font-size: clamp(64px, 8vw, 112px); line-height: .9; }
+  .fact p { margin: 14px 0 0; font-size: 15px; line-height: 1.5; color: rgba(255,255,255,.88); }
+
+  .vs {
+    max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+  }
+  .vs > div { border: 1.5px solid var(--ink); border-radius: 2px; padding: 26px; }
+  .vs h3 { font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 18px; margin: 0 0 16px; }
+  .vs ul { list-style: none; margin: 0; padding: 0; }
+  .vs li { padding: 12px 0; border-top: 1px solid var(--line); font-size: 16px; line-height: 1.4; display: flex; gap: 12px; }
+  .vs li::before { content: "—"; color: var(--gray); }
+  .vs .good { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .vs .good li { border-color: rgba(255,255,255,.14); }
+  .vs .good li::before { content: "✳"; color: #7F93FF; }
+
+  .cta { background: var(--ink); color: #fff; text-align: left; overflow: hidden; }
+  .cta .inner { max-width: 1200px; margin: 0 auto; }
+  .cta h2 { font-size: clamp(88px, 18vw, 280px); }
+  .cta h2 .blue { color: var(--blue); }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-end; justify-content: space-between; margin-top: 40px; }
+  .cta-row p { margin: 0; max-width: 440px; font-size: 18px; line-height: 1.55; color: rgba(255,255,255,.78); }
+  .cta .btn { min-width: 300px; }
+  footer {
+    background: var(--ink); color: rgba(255,255,255,.5); font-size: 13px;
+    padding: 26px clamp(20px, 6vw, 88px) max(26px, env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(255,255,255,.1);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  }
+
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s var(--ease-out), transform .7s var(--ease-out); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 900px) {
+    .steps { grid-template-columns: 1fr 1fr; }
+    .fact-grid { grid-template-columns: 1fr 1fr; }
+    .fact:nth-child(2) { border-right: 0; }
+    .fact:nth-child(3) { padding-left: 0; }
+    .fact:nth-child(n+3) { border-top: 1.5px solid rgba(255,255,255,.25); }
+  }
+  @media (max-width: 700px) {
+    .scrim { background: linear-gradient(0deg, rgba(10,10,11,.85) 0%, rgba(10,10,11,.45) 45%, rgba(10,10,11,.1) 75%); }
+    .chapter { top: auto; bottom: 64px; transform: none; }
+    .ch-hero { bottom: 110px; }
+    .ch-final { left: 20px; right: 20px; width: auto; bottom: 40px; }
+    .chapter { bottom: max(40px, env(safe-area-inset-bottom)); }
+    .rail { display: none; }
+    .steps, .vs { grid-template-columns: 1fr; }
+    .step { min-height: 0; }
+    .step h3 { margin-top: 28px; }
+    .cta .btn { min-width: 0; width: 100%; }
+    .top .btn-ghost { padding: 9px 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { transition: opacity .3s; transform: none; }
+    .hint i::after { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top" id="top">
+  <a class="logo" href="#" aria-label="Collabster — наверх">Collabster<span class="star">✳</span></a>
+  <a class="btn-ghost" href="https://kollabster-kz.netlify.app/" target="_blank" rel="noopener">Открыть</a>
+</header>
+
+<section class="story" id="story" aria-label="История Collabster">
+  <div class="stage">
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <div class="scrim"></div>
+
+    <div class="chapter ch-hero show">
+      <span class="kicker">Платформа для начинающих креаторов</span>
+      <h1 class="display hero-title">Collabster<span class="star">✳</span></h1>
+    </div>
+
+    <div class="chapter">
+      <span class="kicker">01 — Проблема</span>
+      <h2 class="display">Вокруг тысячи людей.</h2>
+      <p>Но собрать команду под свою идею почти нельзя: Telegram-чаты, знакомые знакомых, доски объявлений. Ни портфолио, ни истории человека, ни доверия.</p>
+    </div>
+
+    <div class="chapter">
+      <span class="kicker">02 — Встреча</span>
+      <h2 class="display">Идея находит <em>людей.</em></h2>
+      <p>Автор публикует проект и нужные роли: фотограф, видеограф, дизайнер, модель. Исполнитель видит в ленте только проекты под свою роль, город и формат.</p>
+    </div>
+
+    <div class="chapter">
+      <span class="kicker">03 — Отклик</span>
+      <h2 class="display">Одна кнопка. <em>«Откликнуться».</em></h2>
+      <p>Портфолио прикладывается само. Автор смотрит на работы, а не на резюме, и решает: принять или отклонить. Принятому открывается контакт автора.</p>
+    </div>
+
+    <div class="chapter">
+      <span class="kicker">04 — Доверие</span>
+      <h2 class="display">Своих видно <em>сразу.</em></h2>
+      <div class="chips">
+        <span class="chip"><b>★</b> Рейтинг после проекта</span>
+        <span class="chip">Бейдж «Новичок»</span>
+        <span class="chip">Жалоба и блок</span>
+        <span class="chip">Состав команды</span>
+      </div>
+    </div>
+
+    <div class="chapter ch-final">
+      <p>Бесплатно. За опыт, портфолио и людей, с которыми хочется делать дальше.</p>
+      <a class="btn" href="https://kollabster-kz.netlify.app/" target="_blank" rel="noopener">
+        Найти команду
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+
+    <nav class="rail" aria-label="Этапы истории">
+      <button type="button" data-stage="1" aria-label="Этап 1: проблема">01</button>
+      <button type="button" data-stage="2" aria-label="Этап 2: встреча">02</button>
+      <button type="button" data-stage="3" aria-label="Этап 3: отклик">03</button>
+      <button type="button" data-stage="4" aria-label="Этап 4: доверие">04</button>
+      <button type="button" data-stage="5" aria-label="Этап 5: найди своих">05</button>
+    </nav>
+    <div class="hint" id="hint">Листай<i></i></div>
+    <div class="loader" id="loader">0%</div>
+    <div class="bar" id="bar"></div>
+  </div>
+</section>
+
+<section class="sec light" id="how">
+  <div class="sec-head reveal">
+    <span class="kicker">Как это работает</span>
+    <h2 class="display">От идеи<br>до команды</h2>
+    <p>Один аккаунт — и ты автор, и исполнитель. Сегодня собираешь людей на свою съёмку, завтра идёшь фотографом в чужой проект.</p>
+  </div>
+  <div class="steps">
+    <article class="step reveal"><div class="num">01</div><h3>Профиль</h3><p>Роль, навыки, город и портфолио — фото, видео, ссылки.</p></article>
+    <article class="step reveal"><div class="num">02</div><h3>Проект</h3><p>Описание, тип, онлайн или офлайн, сроки и слоты по ролям: «Фотограф × 1».</p></article>
+    <article class="step reveal"><div class="num">03</div><h3>Отклик</h3><p>Лента с фильтрами по роли, типу, формату и городу. Откликнуться — одной кнопкой.</p></article>
+    <article class="step hl reveal"><div class="num">04</div><h3>Команда</h3><p>Автор принимает лучших, участники получают контакт и начинают делать.</p></article>
+  </div>
+  <div class="roles reveal">
+    <span class="kicker">Роли</span>
+    <span class="role">Фотограф</span><span class="role">Видеограф</span><span class="role">Дизайнер</span>
+    <span class="role">Музыкант</span><span class="role">Копирайтер</span><span class="role">Моушн-дизайнер</span><span class="role">Модель</span>
+  </div>
+</section>
+
+<section class="sec facts" id="facts">
+  <div class="sec-head reveal">
+    <span class="kicker">Факты</span>
+    <h2 class="display">Коротко<br>о Collabster</h2>
+  </div>
+  <div class="fact-grid">
+    <div class="fact reveal"><div class="big">0 ₸</div><p>Все проекты в MVP бесплатные — за опыт и портфолио, а не за деньги.</p></div>
+    <div class="fact reveal"><div class="big">18–27</div><p>Студенты, выпускники и молодые специалисты, которым нужен первый реальный опыт.</p></div>
+    <div class="fact reveal"><div class="big">1</div><p>Аккаунт на всё: можно и собирать команду, и искать проект под свою роль.</p></div>
+    <div class="fact reveal"><div class="big">4</div><p>Фильтра в ленте: роль, тип проекта, формат и город. Старт — Алматы.</p></div>
+  </div>
+</section>
+
+<section class="sec light" id="why">
+  <div class="sec-head reveal">
+    <span class="kicker">Почему не чат</span>
+    <h2 class="display">Не по деньгам.<br>По доверию.</h2>
+  </div>
+  <div class="vs">
+    <div class="reveal">
+      <h3>Как сейчас</h3>
+      <ul>
+        <li>Пишешь в десяток Telegram-чатов и ждёшь</li>
+        <li>Не видно, кто что умеет и что уже делал</li>
+        <li>Непонятно, кому нужна именно твоя роль</li>
+        <li>Риск потратить время на несерьёзного автора</li>
+      </ul>
+    </div>
+    <div class="good reveal">
+      <h3>С Collabster</h3>
+      <ul>
+        <li>Лента проектов, где нужна твоя роль</li>
+        <li>Портфолио и рейтинг до первого сообщения</li>
+        <li>Понятный путь: отклик → отбор → контакт</li>
+        <li>Жалобы и блокировка подозрительных профилей</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sec cta" id="cta">
+  <div class="inner reveal">
+    <span class="kicker" style="color:#9FB0FF">Твоя команда уже где-то рядом</span>
+    <h2 class="display">Найди<br><span class="blue">своих.</span></h2>
+    <div class="cta-row">
+      <p>Создай профиль за пару минут — и посмотри, какие проекты ищут человека с твоей ролью.</p>
+      <a class="btn" href="https://kollabster-kz.netlify.app/" target="_blank" rel="noopener">
+        Открыть Collabster
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+  </div>
+</section>
+<footer>
+  <span>Collabster ✳ Алматы, 2026</span>
+  <span>Agile Final Project</span>
+</footer>
+
+<script>
+(() => {
+  // ---------- Settings ----------
+  const FRAMES = 241;               // frames in /frames (24 fps source)
+  const FPS = 24;
+  const SPEED = 0.75;               // playback speed between stops (1 = as in the original)
+  const REWIND = 3;                 // speed when going back / jumping via the rail
+  const STOPS = [0, 40, 104, 126, 170, 240]; // frame where each stage pauses
+  const LAST = STOPS.length - 1;
+  const HINTS = ['Листай', 'Дальше', 'Дальше', 'Дальше', 'Дальше', 'Подробнее'];
+
+  const src = i => `frames/f${String(i).padStart(3, '0')}.jpg`;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const root = document.documentElement;
+  const canvas = document.getElementById('cv');
+  const ctx = canvas.getContext('2d');
+  const bar = document.getElementById('bar');
+  const scrim = document.querySelector('.scrim');
+  const hint = document.getElementById('hint');
+  const loader = document.getElementById('loader');
+  const header = document.getElementById('top');
+  const story = document.getElementById('story');
+  const chapters = [...document.querySelectorAll('.chapter')];
+  const railBtns = [...document.querySelectorAll('.rail button')];
+
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.scrollTo(0, 0);
+
+  // ---------- Frames: load in playback order ----------
+  const imgs = new Array(FRAMES);
+  let loaded = 0, next = 0;
+  const pump = () => {
+    if (next >= FRAMES) return;
+    const i = next++;
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = () => {
+      imgs[i] = im; loaded++;
+      loader.textContent = Math.round(loaded / FRAMES * 100) + '%';
+      if (loaded === FRAMES) loader.style.opacity = 0;
+      dirty = true;
+      pump();
+    };
+    im.onerror = pump;
+    im.src = src(i);
+  };
+  for (let k = 0; k < 8; k++) pump();
+
+  // ---------- Drawing ----------
+  let W = 0, H = 0, dirty = true;
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingQuality = 'high';
+    dirty = true;
+  };
+  window.addEventListener('resize', resize);
+
+  const nearest = i => {
+    for (let d = 0; d < FRAMES; d++) {
+      if (imgs[i - d]) return imgs[i - d];
+      if (imgs[i + d]) return imgs[i + d];
+    }
+    return null;
+  };
+
+  const rect = (im, pos) => {
+    const ir = im.naturalWidth / im.naturalHeight, cr = W / H;
+    // towards the end slide left so the film's closing "Найди своих." stays in view
+    const fx = 0.5 - clamp((pos / (FRAMES - 1) - 0.8) / 0.12) * 0.5;
+    if (cr >= 0.9) {
+      let dw, dh;
+      if (cr > ir) { dw = W; dh = W / ir; } else { dh = H; dw = H * ir; }
+      return { x: (W - dw) * fx, y: (H - dh) / 2, w: dw, h: dh, band: false };
+    }
+    // portrait: a full-height crop of a 16:9 film loses the people, so show a wide band
+    const dw = Math.min(W * 1.9, H * ir), dh = dw / ir;
+    return { x: (W - dw) * fx, y: Math.max(0, H * 0.38 - dh / 2), w: dw, h: dh, band: true };
+  };
+
+  const draw = pos => {
+    const i = Math.floor(pos), frac = pos - i;
+    const a = nearest(i);
+    if (!a) return;
+    const r = rect(a, pos);
+    if (r.band) { ctx.fillStyle = '#0A0A0B'; ctx.fillRect(0, 0, W, H); }
+    ctx.globalAlpha = 1;
+    ctx.drawImage(a, r.x, r.y, r.w, r.h);
+    // blend into the next frame so slowed-down playback stays smooth
+    const b = frac > 0.02 && imgs[i + 1];
+    if (b) { ctx.globalAlpha = frac; ctx.drawImage(b, r.x, r.y, r.w, r.h); ctx.globalAlpha = 1; }
+    if (r.band) {
+      const fade = Math.min(90, r.h * 0.25);
+      let g = ctx.createLinearGradient(0, r.y, 0, r.y + fade);
+      g.addColorStop(0, '#0A0A0B'); g.addColorStop(1, 'rgba(10,10,11,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, r.y, W, fade);
+      g = ctx.createLinearGradient(0, r.y + r.h - fade, 0, r.y + r.h);
+      g.addColorStop(0, 'rgba(10,10,11,0)'); g.addColorStop(1, '#0A0A0B');
+      ctx.fillStyle = g; ctx.fillRect(0, r.y + r.h - fade, W, fade + 1);
+    }
+  };
+
+  // ---------- Playback state ----------
+  let stage = 0;        // the stop we are at, or heading to
+  let pos = 0;          // current frame (float)
+  let rate = 0;         // frames per second, signed; 0 = paused at a stop
+  let hintTimer = 0;
+
+  const moving = () => rate !== 0;
+  const locked = () => stage < LAST || moving();
+
+  const updateUI = () => {
+    root.classList.toggle('locked', locked());
+    chapters.forEach((c, i) => c.classList.toggle('show', i === stage && !moving()));
+    railBtns.forEach(b => b.classList.toggle('on', +b.dataset.stage === stage));
+    clearTimeout(hintTimer);
+    hint.style.opacity = 0;
+    if (!moving()) {
+      hint.firstChild.textContent = HINTS[stage];
+      const hideOnPhone = stage === LAST && W < 701;
+      if (!hideOnPhone) hintTimer = setTimeout(() => { hint.style.opacity = 1; }, stage === 0 ? 0 : 1600);
+    }
+  };
+
+  const go = (n, fast = false) => {
+    n = clamp(n, 0, LAST);
+    if (n === stage && !moving()) return;
+    stage = n;
+    const dir = STOPS[n] > pos ? 1 : -1;
+    rate = dir * FPS * (fast || dir < 0 ? REWIND : SPEED);
+    updateUI();
+  };
+
+  // One gesture = one stage. A move in the same direction while playing is ignored,
+  // the opposite direction turns playback around to the stop it came from.
+  const step = dir => {
+    if (moving()) {
+      if (Math.sign(rate) !== dir) go(stage + dir);
+      return;
+    }
+    if (stage + dir < 0 || stage + dir > LAST) return;
+    go(stage + dir);
+  };
+
+  // ---------- Input ----------
+  const atTop = () => window.scrollY <= 2;
+  // the story owns the gesture while locked, or when scrolling up from the very top
+  const owns = dir => locked() || (atTop() && dir < 0);
+
+  let lastWheel = 0, armed = true;
+  window.addEventListener('wheel', e => {
+    const now = performance.now();
+    if (now - lastWheel > 200) armed = true;   // a pause between events starts a new gesture
+    lastWheel = now;
+    const dir = Math.sign(e.deltaY);
+    if (!dir) return;
+    if (!owns(dir)) { armed = false; return; } // part of a normal page scroll, incl. its inertia
+    e.preventDefault();
+    if (!armed) return;
+    armed = false;
+    step(dir);
+  }, { passive: false });
+
+  let touchY = null, touchUsed = false;
+  window.addEventListener('touchstart', e => {
+    touchY = e.touches[0].clientY; touchUsed = false;
+  }, { passive: true });
+  window.addEventListener('touchmove', e => {
+    if (touchY === null) return;
+    const dy = touchY - e.touches[0].clientY;   // > 0 means "scroll down"
+    const dir = Math.sign(dy);
+    if (!dir || !owns(dir)) return;
+    if (e.cancelable) e.preventDefault();
+    if (!touchUsed && Math.abs(dy) > 28) { touchUsed = true; step(dir); }
+  }, { passive: false });
+  window.addEventListener('touchend', () => { touchY = null; }, { passive: true });
+
+  window.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input, textarea, select')) return;
+    let dir = 0;
+    if (['ArrowDown', 'PageDown'].includes(e.key) || (e.key === ' ' && !e.shiftKey)) dir = 1;
+    if (['ArrowUp', 'PageUp'].includes(e.key) || (e.key === ' ' && e.shiftKey)) dir = -1;
+    if (!dir || !owns(dir)) return;
+    e.preventDefault();
+    if (!e.repeat) step(dir);
+  });
+
+  railBtns.forEach(b => b.addEventListener('click', () => go(+b.dataset.stage, true)));
+  document.querySelector('.logo').addEventListener('click', e => {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (stage !== 0) go(0, true);
+  });
+
+  window.addEventListener('scroll', () => {
+    header.classList.toggle('solid', story.getBoundingClientRect().bottom < 60);
+  }, { passive: true });
+
+  // ---------- Loop ----------
+  let last = performance.now();
+  const tick = now => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (moving()) {
+      const nextPos = pos + rate * dt;
+      const need = Math.min(FRAMES - 1, Math.ceil(nextPos));
+      if (rate < 0 || imgs[need]) {             // wait for frames that haven't arrived yet
+        const goal = STOPS[stage];
+        pos = rate > 0 ? Math.min(nextPos, goal) : Math.max(nextPos, goal);
+        if (pos === goal) { rate = 0; updateUI(); }
+        dirty = true;
+      }
+    }
+    if (dirty) {
+      draw(pos);
+      dirty = false;
+      bar.style.transform = `scaleX(${(pos / (FRAMES - 1)).toFixed(4)})`;
+      scrim.style.opacity = (1 - clamp((pos / (FRAMES - 1) - 0.8) / 0.08) * 0.75).toFixed(3);
+    }
+    requestAnimationFrame(tick);
+  };
+
+  // ---------- Reveal-on-enter for the sections below ----------
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }), { rootMargin: '0px 0px -12% 0px' });
+  document.querySelectorAll('.reveal').forEach(el => {
+    const p = el.parentElement;
+    if (p.classList.contains('steps') || p.classList.contains('fact-grid') || p.classList.contains('vs'))
+      el.style.transitionDelay = ([...p.children].indexOf(el) * 70) + 'ms';
+    io.observe(el);
+  });
+
+  resize();
+  updateUI();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
